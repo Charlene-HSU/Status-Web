@@ -1,0 +1,9 @@
+{
+  "name": "@status-web/api-types",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./internal": "./src/internal.ts", "./fixtures": "./src/fixtures.ts" },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": { "zod": "3.25.76" }
+}

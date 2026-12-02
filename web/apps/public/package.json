@@ -1,0 +1,32 @@
+{
+  "name": "public",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "dev:api": "vite --mode api --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@status-web/api-types": "workspace:*",
+    "@status-web/ui": "workspace:*",
+    "@base-ui/react": "1.9.0",
+    "@tanstack/react-query": "^5.66.8",
+    "@tanstack/react-router": "1.170.45",
+    "lucide-react": "^0.487.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@modyfi/vite-plugin-yaml": "^1.1.1",
+    "@tailwindcss/vite": "4.3.3",
+    "@tanstack/router-plugin": "1.168.47",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "4.3.3",
+    "vite": "6.4.5"
+  }
+}
