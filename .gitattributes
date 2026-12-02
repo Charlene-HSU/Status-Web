@@ -1,0 +1,13 @@
+* text=auto eol=lf
+
+# Generated files: collapse in diffs and keep out of language stats.
+pnpm-lock.yaml linguist-generated=true -diff
+**/routeTree.gen.ts linguist-generated=true
+go.sum linguist-generated=true
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.woff2 binary
+*.ttf binary

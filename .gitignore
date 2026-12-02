@@ -1,0 +1,54 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Node dependencies
+node_modules
+.pnpm-store
+
+# Web build output
+dist
+dist-ssr
+.tanstack
+*.local
+
+# Test coverage
+coverage
+coverage.out
+*.coverprofile
+
+# Go
+backend/bin/
+*.test
+*.out
+go.work.sum
+
+# Local data (SQLite history from the collector)
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+/data/
+
+# Secrets and local environment. Commit only *.example files.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kubeconfig
+*.kubeconfig
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
