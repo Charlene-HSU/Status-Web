@@ -108,7 +108,9 @@ Rules:
 - One `EventSource` to `GET stream` for the whole app, opened in `src/lib/stream.ts` and shared through context.
 - Messages are **invalidation hints, not data**: `{ "topic": "nodes" | "workloads" | "events" | "checks" | "incidents" | "overview", "keys"?: string[] }`. The client calls `queryClient.invalidateQueries` for the matching query keys; data always comes from the REST endpoints, so a missed message only delays an update.
 - As a safety net, every query also refetches every 60 seconds while the tab is visible.
-- Reconnect with exponential backoff (1 s up to 30 s). After a reconnect, invalidate everything.
+- The backend sends a hint only when that topic's data changed (it compares fingerprints every 5 seconds); the first message on a new connection is a `: connected` comment, not a hint.
+- The backend ends each connection about once a minute (sooner if the Access assertion expires) so the login is re-checked. It announces this with `event: reconnect`; the client reopens at once, keeps the `live` state and does not invalidate anything.
+- After a failed connection, reconnect with exponential backoff (1 s up to 30 s). After such a reconnect, invalidate everything.
 - The **connection indicator** in the top bar shows `live`, `reconnecting` or `offline` (icon plus label from `ui.connection`), and the time of the last successful update.
 
 ## Showing state honestly

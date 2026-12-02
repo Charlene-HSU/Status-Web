@@ -24,6 +24,8 @@ export function connectStream(
   let stopped = false;
   let failures = 0;
   let lastUpdate: number | null = null;
+  // True only after a planned close; the stream was continuous, so nothing is invalidated.
+  let planned = false;
   const open = () => {
     if (stopped) return;
     source = new EventSource(`/api/v1/stream${import.meta.env.DEV ? location.search : ""}`);
@@ -31,8 +33,15 @@ export function connectStream(
       failures = 0;
       lastUpdate = Date.now();
       onState({ state: "live", lastUpdate });
-      void client.invalidateQueries();
+      if (!planned) void client.invalidateQueries();
+      planned = false;
     };
+    // The server ends each connection about once a minute to re-check the login.
+    source.addEventListener("reconnect", () => {
+      source?.close();
+      planned = true;
+      open();
+    });
     source.onmessage = (event) => {
       try {
         invalidateMessage(client, JSON.parse(event.data));
@@ -45,6 +54,7 @@ export function connectStream(
     source.onerror = async () => {
       source?.close();
       if (stopped) return;
+      planned = false;
       failures++;
       onState({ state: failures >= 3 ? "offline" : "reconnecting", lastUpdate });
       if (failures >= 3) {

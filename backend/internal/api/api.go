@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
@@ -519,6 +520,36 @@ func (a *API) writeUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	jsonResponse(w, 200, i)
 }
+
+// streamTopics is the order hints are sent in; it matches the internal stream schema.
+var streamTopics = []string{"overview", "nodes", "workloads", "checks", "events", "incidents"}
+
+// fingerprints hashes the data behind each stream topic so the stream only sends
+// an invalidation hint when that topic's data has actually changed.
+func (a *API) fingerprints(ctx context.Context) (map[string][32]byte, error) {
+	snap, err := a.DB.Snapshot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	incidents, err := a.DB.Incidents(ctx)
+	if err != nil {
+		return nil, err
+	}
+	parts := map[string]interface{}{"overview": snap, "nodes": snap.Nodes, "workloads": snap.Workloads, "checks": snap.Checks, "events": snap.Events, "incidents": incidents}
+	out := map[string][32]byte{}
+	for topic, part := range parts {
+		b, err := json.Marshal(part)
+		if err != nil {
+			return nil, err
+		}
+		out[topic] = sha256.Sum256(b)
+	}
+	return out, nil
+}
+
+// streamPoll is how often the stream compares fingerprints; a variable for tests.
+var streamPoll = 5 * time.Second
+
 func (a *API) stream(w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -528,26 +559,29 @@ func (a *API) stream(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.Header().Set("Cache-Control", "no-store")
+	// The connection is re-verified by reconnecting; end it before the Access
+	// assertion expires and at least once a minute.
 	deadline := time.Now().Add(60 * time.Second)
 	identity := auth.User(r.Context())
 	if identity.Expires.Before(deadline) {
 		deadline = identity.Expires
 	}
-	ticker := time.NewTicker(10 * time.Second)
+	ticker := time.NewTicker(streamPoll)
 	defer ticker.Stop()
 	timer := time.NewTimer(time.Until(deadline))
 	defer timer.Stop()
-	send := func() bool {
+	write := func(frames string) bool {
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(5 * time.Second))
-		for _, topic := range []string{"overview", "nodes", "workloads", "checks", "events", "incidents"} {
-			if _, err := fmt.Fprintf(w, "data: {\"topic\":%s}\n\n", strconv.Quote(topic)); err != nil {
-				return false
-			}
+		if _, err := io.WriteString(w, frames); err != nil {
+			return false
 		}
 		flusher.Flush()
 		return true
 	}
-	if !send() {
+	// The client loads (or reloads) everything when it connects, so the first
+	// fingerprints are a baseline, not a change. A comment confirms the connection.
+	previous, _ := a.fingerprints(r.Context())
+	if !write(": connected\n\n") {
 		return
 	}
 	for {
@@ -555,9 +589,22 @@ func (a *API) stream(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case <-timer.C:
+			// A planned close: the client reconnects at once without treating it as an outage.
+			write("event: reconnect\ndata: {}\n\n")
 			return
 		case <-ticker.C:
-			if !send() {
+			current, err := a.fingerprints(r.Context())
+			if err != nil {
+				continue
+			}
+			var frames strings.Builder
+			for _, topic := range streamTopics {
+				if previous == nil || current[topic] != previous[topic] {
+					fmt.Fprintf(&frames, "data: {\"topic\":%s}\n\n", strconv.Quote(topic))
+				}
+			}
+			previous = current
+			if frames.Len() > 0 && !write(frames.String()) {
 				return
 			}
 		}

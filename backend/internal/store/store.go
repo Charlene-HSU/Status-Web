@@ -24,14 +24,19 @@ func Open(path string) (*Store, error) {
 			return nil, err
 		}
 	}
-	db, err := sql.Open("sqlite", path)
+	// Pragmas go in the DSN so every pooled connection gets them, not only the first.
+	// busy_timeout matters because the collector and both APIs share one file.
+	dsn := path
+	if path != ":memory:" {
+		dsn = "file:" + path + "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
+	}
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
 	s := &Store{DB: db}
-	_, err = db.Exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
- CREATE TABLE IF NOT EXISTS snapshot (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL);
+	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS snapshot (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS samples (component TEXT NOT NULL, at INTEGER NOT NULL, span INTEGER NOT NULL, status TEXT NOT NULL, PRIMARY KEY(component,at));
  CREATE INDEX IF NOT EXISTS sample_time ON samples(at);
  CREATE TABLE IF NOT EXISTS incidents (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, revision INTEGER NOT NULL, body TEXT NOT NULL);

@@ -111,15 +111,16 @@ func (v *Verifier) Verify(ctx context.Context, token string) (Identity, error) {
 		v.mu.Lock()
 		defer v.mu.Unlock()
 		key := v.keys[kid]
-		if key == nil || time.Since(v.fetched) > 6*time.Hour {
-			if time.Since(v.attempted) < 5*time.Second && key == nil {
-				return nil, errors.New("unknown kid")
-			}
+		// Refresh for unknown kids (key rotation) and for keys older than 6 hours,
+		// at most once per 5 seconds. A failed refresh keeps a cached key usable so
+		// a JWKS outage does not lock the owner out.
+		if (key == nil || time.Since(v.fetched) > 6*time.Hour) && time.Since(v.attempted) >= 5*time.Second {
 			v.attempted = time.Now()
-			if err := v.refresh(ctx); err != nil {
+			if err := v.refresh(ctx); err == nil {
+				key = v.keys[kid]
+			} else if key == nil {
 				return nil, err
 			}
-			key = v.keys[kid]
 		}
 		if key == nil {
 			return nil, errors.New("unknown kid")
