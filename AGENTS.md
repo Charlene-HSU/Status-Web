@@ -8,12 +8,12 @@ Guidance for AI coding agents working anywhere in this repository. Status-Web mo
 
 Read the guide closest to the code you are changing. A deeper guide adds to this one and wins where they disagree.
 
-| Path                 | Guide                                                                     |
-| -------------------- | ------------------------------------------------------------------------- |
-| `/`                  | This file: architecture, repository rules                                 |
-| `web/apps/public/`   | `AGENTS.md`: public status page (stack, design, API contract, deployment) |
-| `web/apps/internal/` | **TBD**: internal dashboard                                               |
-| `backend/`           | **TBD**: Go backend                                                       |
+| Path                 | Guide                                                                           |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `/`                  | This file: architecture, repository rules                                       |
+| `web/apps/public/`   | `AGENTS.md`: public status page (stack, design, API contract, deployment)       |
+| `web/apps/internal/` | `AGENTS.md`: internal dashboard (live cluster view, incident back office, auth) |
+| `backend/`           | **TBD**: Go backend                                                             |
 
 The web apps reuse the stack, design tokens and conventions of the owner's personal site (`~/Desktop/Personal Web`, repository `Charlene-HSU/Personal-Website`). Borrow its rules and tokens, never its copy or personal content.
 
@@ -34,7 +34,7 @@ k3s cluster
 - `public-api` returns only what its API contract defines (see `web/apps/public/AGENTS.md`): logical service names, statuses, uptime and incidents. Never namespaces, pod or node names, IPs, image tags or raw check errors.
 - Logical services are defined in a `services.yaml` (ConfigMap in production) that maps a public name to Kubernetes workloads and health checks.
 - Database: SQLite for the first milestones; **TBD** whether to move to Postgres.
-- Login for the internal dashboard: **TBD** (likely oauth2-proxy as a Traefik middleware).
+- Login for the internal dashboard: **Cloudflare Access** in front of the internal host, and `internal-api` verifies the Access JWT on every request (see `web/apps/internal/AGENTS.md`).
 
 ## Repository layout
 
@@ -53,7 +53,7 @@ k3s cluster
 
 ## Deployment
 
-- Production runs on the owner's home k3s cluster behind Cloudflare Tunnel (TLS ends at Cloudflare). Public host: `status.wowkfccc.link` (`/api/` → `public-api`, everything else → the public app's nginx). Internal host: **TBD**.
+- Production runs on the owner's home k3s cluster behind Cloudflare Tunnel (TLS ends at Cloudflare). Public host: `status.wowkfccc.link` (`/api/` → `public-api`, everything else → the public app's nginx). Internal host: **TBD** (for example `ops.wowkfccc.link`), never cached by Cloudflare.
 - Images are published to `ghcr.io` (amd64 and arm64). Manifests live in the GitOps repository `Charlene-HSU/gitops-kubernetes-platform` (path **TBD**, for example `apps/status/`), deployed by Argo CD. CI pins image digests there, as the personal site does.
 - GitHub repository for this project: **TBD** (for example `Charlene-HSU/Status-Web`).
 

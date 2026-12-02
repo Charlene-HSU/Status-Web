@@ -24,7 +24,7 @@ The Go backend (`backend/`) runs as three roles from one binary: `collector` (th
 React 19, Vite, Tailwind CSS v4, TypeScript, pnpm (npm, yarn and bun are blocked). Base UI (`@base-ui/react`), TanStack Router (file-based), TanStack Query (`@tanstack/react-query`), `clsx` + `tailwind-merge` (via `cn()`), `lucide-react`. Run `pnpm check` (typecheck, lint, format check) before finishing a task.
 
 - Import from this app's `src` with the `@/` alias (`@/components/status-banner`, `@/lib/status`).
-- Shared code comes from workspace packages: `@status-web/ui` (design tokens, primitives, `cn()`, status components shared with the internal app) and `@status-web/api-types` (zod schemas and types for the API).
+- Shared code comes from workspace packages: `@status-web/ui` (design tokens, primitives, `cn()`, status components and `IncidentMarkdown`, shared with the internal app) and `@status-web/api-types` (zod schemas and types for the API).
 - Content: YAML files (via `@modyfi/vite-plugin-yaml`) for UI copy. Incident text comes from the API as Markdown and is rendered with `react-markdown` + `remark-gfm`.
 - Checks: `zod` (API responses and content files) and Vitest.
 - Design source: no Figma file. The tokens in this guide and in `@status-web/ui`'s `tokens.css` (copied from Personal Web's `src/index.css`) are the source of truth.
@@ -52,7 +52,7 @@ web/
         ├── src/lib/        # i18n.ts, api.ts (fetchers + query options), status.ts (ordering,
         │                   #   labels, colors), format.ts (Intl dates, durations, uptime), utils
         ├── src/components/ # layout/ (navbar, footer, section shell, not-found), sections/
-        │                   #   (overview, services, incidents, incident detail), markdown.tsx
+        │                   #   (overview, services, incidents, incident detail)
         ├── src/routes/     # file-based routes (see Pages and routes)
         ├── src/mocks/      # API fixtures for dev and tests
         ├── scripts/        # prerender.mjs
@@ -162,7 +162,7 @@ Same scheme as Personal Web: `en` and `zh-TW`, every `zh*` locale maps to `zh-TW
 
 Incident bodies are written by the owner in the internal app, but they arrive over the network, so treat them as untrusted text:
 
-- Render through the shared `<Markdown>` with **no raw HTML** (never `rehype-raw` or `dangerouslySetInnerHTML`), no images, no embeds, no Mermaid. Allowed: paragraphs, emphasis, lists, inline code, code blocks, tables, and links.
+- Render through `IncidentMarkdown` from `@status-web/ui` (shared with the internal app's editor preview, so the owner sees exactly what visitors will) with **no raw HTML** (never `rehype-raw` or `dangerouslySetInnerHTML`), no images, no embeds, no Mermaid. Allowed: paragraphs, emphasis, lists, inline code, code blocks, tables, and links.
 - Links: only `https://` and `mailto:`; they open in a new tab with `rel="noopener noreferrer"` and the external-link icon. Anything else renders as plain text.
 
 ## Base UI is a hard requirement
