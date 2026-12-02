@@ -4,29 +4,41 @@ meta:
 staleAfterSeconds: 300
 ui:
   title: { en: Service status, zh-TW: 服務狀態 }
-  description: { en: Current availability and incident history for our services., zh-TW: 查看服務即時狀態、運作時間與事件紀錄。 }
+  description:
+    {
+      en: Current availability and incident history for our services.,
+      zh-TW: 查看服務即時狀態、運作時間與事件紀錄。,
+    }
   brand: { en: status.web, zh-TW: status.web }
   overview: { en: Overview, zh-TW: 總覽 }
   history: { en: Incident history, zh-TW: 事件紀錄 }
   language: { en: Language, zh-TW: 語言 }
   terminal: { en: ~/status, zh-TW: ~/status }
-  prompt: { en: '$ systemctl status --all', zh-TW: '$ systemctl status --all' }
+  prompt: { en: "$ systemctl status --all", zh-TW: "$ systemctl status --all" }
   loading: { en: Checking service status…, zh-TW: 正在確認服務狀態… }
   fetchError: { en: Service status is unavailable., zh-TW: 目前無法取得服務狀態。 }
-  stale: { en: Updates are delayed. Displaying the last available data., zh-TW: 更新延遲，以下顯示最後取得的資料。 }
-  updated: { en: 'Last updated {time}', zh-TW: '最後更新：{time}' }
+  stale:
+    {
+      en: Updates are delayed. Displaying the last available data.,
+      zh-TW: 更新延遲，以下顯示最後取得的資料。,
+    }
+  updated: { en: "Last updated {time}", zh-TW: "最後更新：{time}" }
   retry: { en: Try again, zh-TW: 重新載入 }
   noData: { en: No data, zh-TW: 無資料 }
-  uptime: { en: '{percent} uptime', zh-TW: '運作時間 {percent}' }
+  uptime: { en: "{percent} uptime", zh-TW: "運作時間 {percent}" }
   range: { en: Uptime over the last 90 days, zh-TW: 最近 90 天的運作時間 }
   oldest: { en: 90 days ago, zh-TW: 90 天前 }
   oldestMobile: { en: 30 days ago, zh-TW: 30 天前 }
   today: { en: Today, zh-TW: 今天 }
-  bar: { en: '{service}: {percent} uptime over the last 90 days', zh-TW: '{service}：最近 90 天運作時間 {percent}' }
-  day: { en: '{date} · {status} · {percent}', zh-TW: '{date} · {status} · {percent}' }
+  bar:
+    {
+      en: "{service}: {percent} uptime over the last 90 days",
+      zh-TW: "{service}：最近 90 天運作時間 {percent}",
+    }
+  day: { en: "{date} · {status} · {percent}", zh-TW: "{date} · {status} · {percent}" }
   active: { en: Active incidents, zh-TW: 進行中的事件 }
   maintenance: { en: Scheduled maintenance, zh-TW: 維護排程 }
-  schedule: { en: '{start} — {end}', zh-TW: '{start} — {end}' }
+  schedule: { en: "{start} — {end}", zh-TW: "{start} — {end}" }
   details: { en: View incident, zh-TW: 查看事件 }
   back: { en: Back to incident history, zh-TW: 返回事件紀錄 }
   noIncidents: { en: No resolved incidents to report., zh-TW: 尚無已結束的事件。 }

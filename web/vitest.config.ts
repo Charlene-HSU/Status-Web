@@ -1,7 +1,15 @@
 import { defineConfig } from "vitest/config";
-import yaml from "@modyfi/vite-plugin-yaml";
+import { parse } from "yaml";
 
 export default defineConfig({
-  plugins: [yaml()],
+  plugins: [
+    {
+      name: "test-yaml",
+      transform(source, id) {
+        if (id.endsWith(".yaml")) return "export default " + JSON.stringify(parse(source));
+      },
+    },
+  ],
+  esbuild: { jsx: "automatic" },
   test: { environment: "jsdom", include: ["**/src/**/*.test.{ts,tsx}", "tests/**/*.test.ts"] },
 });

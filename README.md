@@ -3,11 +3,11 @@
 Status monitoring for the services on my self-hosted k3s cluster.
 
 - **Public status page**: [status.wowkfccc.link](https://status.wowkfccc.link). Overall status, each service's 90-day uptime, active incidents, scheduled maintenance and the incident history. Bilingual (English / 繁體中文).
-- **Internal dashboard**: live cluster view (nodes, workloads, events, health checks) behind a login. Not public.
+- **Internal dashboard** at `ops.wowkfccc.link`: live cluster view (nodes, workloads, events, health checks) behind a login. Not public.
 
 The look follows my personal site, [wowkfccc.link](https://wowkfccc.link).
 
-> Status: early. The repository holds the plan and agent guides; code lands milestone by milestone.
+The public page reports the last collector observation. If observations stop, it marks the data stale.
 
 ## How it works
 
@@ -44,7 +44,9 @@ pnpm install
 pnpm --filter public dev
 ```
 
-The dev server uses built-in fixtures, so no backend or cluster is needed.
+The dev server uses built-in fixtures, so no backend or cluster is needed. Open the printed local URL. Use `pnpm --filter internal dev` for the dashboard. On the public page, try `/en/?mock=incident` or `/zh-TW/?mock=stale`.
+
+Run `pnpm check`, `pnpm test`, and `pnpm build` from `web/`. For the backend, run `go vet ./...` and `go test ./...` from `backend/`. See [local development and deployment](deploy/README.md) for API mode and cluster configuration.
 
 ## License
 

@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.14.0",
-  "engines": { "node": ">=22 <25" },
+  "engines": {
+    "node": ">=22 <25"
+  },
   "scripts": {
     "preinstall": "node scripts/only-pnpm.mjs",
     "typecheck": "pnpm -r typecheck",

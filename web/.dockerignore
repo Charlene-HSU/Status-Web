@@ -1,0 +1,6 @@
+**
+!apps/
+!apps/*/
+!apps/*/dist/
+!apps/*/dist/**
+!apps/*/nginx.conf

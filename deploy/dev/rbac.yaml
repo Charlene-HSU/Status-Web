@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: status-collector, namespace: default }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: status-api, namespace: default }
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: status-collector }
+rules:
+  - apiGroups: [""]
+    resources: [nodes, pods, events]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets, daemonsets]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [nodes]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: status-collector }
+subjects:
+  - { kind: ServiceAccount, name: status-collector, namespace: default }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: status-collector }

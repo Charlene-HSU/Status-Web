@@ -1,0 +1,17 @@
+groups:
+  - id: web
+    name: { en: Web services, zh-TW: 網站服務 }
+services:
+  - id: website
+    group: web
+    name: { en: Website, zh-TW: 網站 }
+    public: true
+    workloads:
+      - { kind: Deployment, namespace: default, name: example-web }
+    checks:
+      - id: website-http
+        name: Website HTTP
+        type: http
+        target: http://example-web.default.svc.cluster.local
+        intervalSeconds: 30
+        timeoutSeconds: 5

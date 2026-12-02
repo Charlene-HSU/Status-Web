@@ -31,7 +31,7 @@ ui:
   reconnecting: 重新連線中
   offline: 已離線
   stale: 資料尚未更新
-  updated: '最後更新：{time}'
+  updated: "最後更新：{time}"
   collectorDown: Collector 未回報，以下資料可能已過期。
   nodesReady: Nodes 就緒
   workloadsHealthy: Workloads 正常
@@ -71,8 +71,8 @@ ui:
   cpu: CPU 使用率
   memory: 記憶體使用率
   target: 目標
-  interval: '間隔 {seconds}s'
-  latency: '回應時間 {ms} ms'
+  interval: "間隔 {seconds}s"
+  latency: "回應時間 {ms} ms"
   responseHistory: 回應時間紀錄
   failures: 最近的失敗
   uptime: 最近 90 天運作時間
