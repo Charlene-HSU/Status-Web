@@ -39,7 +39,7 @@ k3s cluster
 ## Repository layout
 
 - `backend/`: Go module (`cmd/status-web`, `internal/…`).
-- `web/`: pnpm workspace root (`pnpm-workspace.yaml`, `.prettierignore`). `packages/ui` (tokens, primitives, status components), `packages/api-types` (zod schemas), `apps/public`, `apps/internal`.
+- `web/`: pnpm workspace root (`pnpm-workspace.yaml`, `.prettierignore`). `packages/ui` (tokens, primitives, status components), `packages/api-types` (zod schemas), `apps/public`, `apps/internal`, and `tests/` (workspace-wide code guardrails and `site.yaml` content checks, run by `pnpm test`).
 - `deploy/dev/`: k3d cluster config and an example `services.yaml` for local development.
 - Repository root: `.gitignore`, `.gitattributes`, `.editorconfig`, `.nvmrc` (Node 22), `.prettierrc` (shared by every package), `LICENSE` (MIT).
 

@@ -44,6 +44,8 @@ web/apps/internal/
 │                    #   sections/ (one per page), tables/, incident-editor/
 ├── src/routes/      # file-based routes (see Pages and routes)
 ├── src/mocks/       # API fixtures and the fake SSE stream
+├── src/test/        # Vitest: harness.tsx renders the real route tree against the fixtures
+│                    #   with a fake fetch and EventSource; one file per testing area below
 ├── Dockerfile, nginx.conf
 └── vite.config.ts
 ```
