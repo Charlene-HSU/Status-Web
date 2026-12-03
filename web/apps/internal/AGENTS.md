@@ -59,7 +59,7 @@ Login is handled by **Cloudflare Access** (Cloudflare Zero Trust). Traffic alrea
 
 **Cloudflare side** (configured in the Cloudflare dashboard, not in this repository):
 
-- One self-hosted Access application covering the whole internal host (**TBD**, for example `ops.wowkfccc.link`), including `/api/`.
+- One self-hosted Access application covering the whole internal host, `ops.wowkfccc.link`, including `/api/`.
 - One Allow policy: only the owner's email. Login methods (one-time PIN, GitHub) and the session duration are set there too.
 - Never add a Bypass or Service Auth policy for this host without the owner's approval.
 - The application's **AUD tag** and the team domain (`<team>.cloudflareaccess.com`) go into the backend's deployment config. They are identifiers, not secrets, but they still live in the GitOps repository, not here.
@@ -224,8 +224,8 @@ Tokens added for this app (keep this table in sync):
 ## Production deployment
 
 - The app is a static SPA build in `nginx-unprivileged` (port 8080) with a single-page-app fallback (`try_files $uri /index.html`); nothing is prerendered.
-- Traffic: Cloudflare Tunnel → Cloudflare Access (see [Authentication and access](#authentication-and-access)) → Traefik → `/api/` to `internal-api`, everything else to this app's nginx, on the internal host (**TBD**).
-- CI builds `ghcr.io/<owner>/status-internal:<short-sha>` (amd64 and arm64) after `pnpm check`, `pnpm test` and the build, then pins the digest in the GitOps repository (path **TBD**), like the public app.
+- Traffic: Cloudflare Tunnel → Cloudflare Access (see [Authentication and access](#authentication-and-access)) → Traefik → `/api/` to `internal-api`, everything else to this app's nginx, on the internal host, `ops.wowkfccc.link`.
+- CI builds `ghcr.io/<owner>/status-internal:<short-sha>` (amd64 and arm64) after `pnpm check`, `pnpm test` and the build, then pins the digest in the GitOps repository (`Charlene-HSU/gitops-kubernetes-platform`, path `apps/status/`), like the public app.
 
 ## Testing
 

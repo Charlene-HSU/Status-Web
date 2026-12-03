@@ -53,9 +53,9 @@ k3s cluster
 
 ## Deployment
 
-- Production runs on the owner's home k3s cluster behind Cloudflare Tunnel (TLS ends at Cloudflare). Public host: `status.wowkfccc.link` (`/api/` → `public-api`, everything else → the public app's nginx). Internal host: **TBD** (for example `ops.wowkfccc.link`), never cached by Cloudflare.
-- Images are published to `ghcr.io` (amd64 and arm64). Manifests live in the GitOps repository `Charlene-HSU/gitops-kubernetes-platform` (path **TBD**, for example `apps/status/`), deployed by Argo CD. CI pins image digests there, as the personal site does.
-- GitHub repository for this project: **TBD** (for example `Charlene-HSU/Status-Web`).
+- Production runs on the owner's home k3s cluster behind Cloudflare Tunnel (TLS ends at Cloudflare). Public host: `status.wowkfccc.link` (`/api/` → `public-api`, everything else → the public app's nginx). Internal host: `ops.wowkfccc.link` (`/api/` → `internal-api`, everything else → the internal app's nginx), behind Cloudflare Access and never cached by Cloudflare.
+- Images are published to `ghcr.io` (amd64 and arm64). Manifests live in the GitOps repository `Charlene-HSU/gitops-kubernetes-platform` at `apps/status/`, deployed by Argo CD. CI pins image digests there, as the personal site does.
+- GitHub repository for this project: `Charlene-HSU/Status-Web`.
 
 ## Definition of done
 
