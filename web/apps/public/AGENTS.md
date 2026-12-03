@@ -215,7 +215,7 @@ Same pattern as Personal Web:
 - The app is a static build in `nginx-unprivileged` (port 8080). `scripts/prerender.mjs` prerenders `/`, `/$lang/` and `/$lang/incidents/` as **shells**: navbar, headings, footer and the loading state. Status data is never baked into the HTML, since it would be stale. `404.html` is written for unknown paths.
 - Traffic: Cloudflare Tunnel → Traefik on the home k3s cluster. One host, `status.wowkfccc.link`: `/api/` routes to `public-api`, everything else to this app's nginx, so the API is same-origin.
 - Caching: the backend sets `Cache-Control: public, max-age=30` on `summary` and longer on resolved incidents, so Cloudflare absorbs traffic spikes. The app's hashed assets are immutable; HTML is `no-cache`.
-- CI builds `ghcr.io/<owner>/status-public:<short-sha>` (amd64 and arm64) after `pnpm check`, `pnpm test` and the build, then pins the digest in the GitOps repository (`Charlene-HSU/gitops-kubernetes-platform`, path **TBD**, for example `apps/status/`), and Argo CD rolls it out.
+- CI builds `ghcr.io/<owner>/status-public:<short-sha>` (amd64 and arm64) after `pnpm check`, `pnpm test` and the build, then pins the digest in the GitOps repository (`Charlene-HSU/gitops-kubernetes-platform`, path `apps/status/`), and Argo CD rolls it out.
 - **Known limitation:** the page runs on the cluster it reports on, so a cluster or tunnel outage takes it down too. The planned fix is for `public-api` to push a `summary` snapshot to hosting outside the cluster and serve this app from there; that is why the API base is configurable and the page must handle stale data gracefully. Do not build that part until the owner asks.
 
 ## Testing
