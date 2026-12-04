@@ -7,7 +7,7 @@ ui:
   description:
     {
       en: Current availability and incident history for our services.,
-      zh-TW: 查看服務即時狀態、運作時間與事件紀錄。,
+      zh-TW: 查看服務即時狀態、運作時間與事件紀錄,
     }
   brand: { en: status.web, zh-TW: status.web }
   overview: { en: Overview, zh-TW: 總覽 }
@@ -16,11 +16,11 @@ ui:
   terminal: { en: ~/status, zh-TW: ~/status }
   prompt: { en: "$ systemctl status --all", zh-TW: "$ systemctl status --all" }
   loading: { en: Checking service status…, zh-TW: 正在確認服務狀態… }
-  fetchError: { en: Service status is unavailable., zh-TW: 目前無法取得服務狀態。 }
+  fetchError: { en: Service status is unavailable., zh-TW: 目前無法取得服務狀態 }
   stale:
     {
       en: Updates are delayed. Displaying the last available data.,
-      zh-TW: 更新延遲，以下顯示最後取得的資料。,
+      zh-TW: 更新延遲，以下顯示最後取得的資料,
     }
   updated: { en: "Last updated {time}", zh-TW: "最後更新：{time}" }
   retry: { en: Try again, zh-TW: 重新載入 }
@@ -41,27 +41,27 @@ ui:
   schedule: { en: "{start} — {end}", zh-TW: "{start} — {end}" }
   details: { en: View incident, zh-TW: 查看事件 }
   back: { en: Back to incident history, zh-TW: 返回事件紀錄 }
-  noIncidents: { en: No resolved incidents to report., zh-TW: 尚無已結束的事件。 }
-  notFound: { en: This page could not be found., zh-TW: 找不到此頁面。 }
-  incidentNotFound: { en: This incident could not be found., zh-TW: 找不到此事件。 }
+  noIncidents: { en: No resolved incidents to report., zh-TW: 尚無已結束的事件 }
+  notFound: { en: This page could not be found., zh-TW: 找不到此頁面 }
+  incidentNotFound: { en: This incident could not be found., zh-TW: 找不到此事件 }
   affected: { en: Affected services, zh-TW: 受影響的服務 }
   timeline: { en: Updates, zh-TW: 更新紀錄 }
   more: { en: Load older incidents, zh-TW: 載入較早的事件 }
   mainSite: { en: Back to the main site, zh-TW: 返回主站 }
-  license: { en: Built with care. MIT licensed., zh-TW: 用心打造，以 MIT 授權。 }
+  license: { en: Built with care. MIT licensed., zh-TW: 用心打造，以 MIT 授權 }
   skip: { en: Skip to content, zh-TW: 跳至主要內容 }
-  autoRefresh: { en: Refreshes automatically every minute., zh-TW: 每分鐘自動更新。 }
+  autoRefresh: { en: Refreshes automatically every minute., zh-TW: 每分鐘自動更新 }
   choose: { en: Choose your language, zh-TW: 選擇語言 }
   operational: { en: Operational, zh-TW: 正常運作 }
   degraded: { en: Degraded performance, zh-TW: 效能降低 }
   partial_outage: { en: Partial outage, zh-TW: 部分中斷 }
   major_outage: { en: Major outage, zh-TW: 嚴重中斷 }
   unknown: { en: Unknown, zh-TW: 狀態未知 }
-  banner_operational: { en: All systems operational., zh-TW: 所有系統正常運作。 }
-  banner_degraded: { en: Some services are running slowly., zh-TW: 部分服務效能降低。 }
-  banner_partial_outage: { en: Some services are disrupted., zh-TW: 部分服務暫時中斷。 }
-  banner_major_outage: { en: A major service outage is ongoing., zh-TW: 目前發生嚴重服務中斷。 }
-  banner_maintenance: { en: Scheduled maintenance is in progress., zh-TW: 正在進行排定的維護。 }
+  banner_operational: { en: All systems operational., zh-TW: 所有系統正常運作 }
+  banner_degraded: { en: Some services are running slowly., zh-TW: 部分服務效能降低 }
+  banner_partial_outage: { en: Some services are disrupted., zh-TW: 部分服務暫時中斷 }
+  banner_major_outage: { en: A major service outage is ongoing., zh-TW: 目前發生嚴重服務中斷 }
+  banner_maintenance: { en: Scheduled maintenance is in progress., zh-TW: 正在進行排定的維護 }
   banner_unknown: { en: Service status is uncertain., zh-TW: 目前無法確認服務狀態。 }
   investigating: { en: Investigating, zh-TW: 調查中 }
   identified: { en: Identified, zh-TW: 已確認原因 }

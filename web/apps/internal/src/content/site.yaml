@@ -16,29 +16,29 @@ ui:
   services: 邏輯服務
   incidents: 事件與維護
   loading: 正在載入…
-  error: 無法載入資料，請稍後重試。
+  error: 無法載入資料，請稍後重試
   retry: 重新載入
   unavailable: 無資料
-  empty: 沒有符合條件的資料。
-  notFound: 找不到此資源。
+  empty: 沒有符合條件的資料
+  notFound: 找不到此資源
   back: 返回列表
   skip: 跳至主要內容
   menu: 導覽選單
   logout: 登出
-  expired: 登入已過期，請重新登入。
+  expired: 登入已過期，請重新登入
   login: 重新登入
   live: 即時連線
   reconnecting: 重新連線中
   offline: 已離線
   stale: 資料尚未更新
   updated: "最後更新：{time}"
-  collectorDown: Collector 未回報，以下資料可能已過期。
+  collectorDown: Collector 未回報，以下資料可能已過期
   nodesReady: Nodes 就緒
   workloadsHealthy: Workloads 正常
   failingChecks: 檢查失敗
   warningEvents: 最近一小時警告
   attention: 需要注意
-  allClear: 目前沒有需要處理的項目。
+  allClear: 目前沒有需要處理的項目
   publicPreview: 公開狀態預覽
   publicLink: 開啟公開狀態頁
   version: k3s 版本
@@ -80,7 +80,7 @@ ui:
   public: 公開
   private: 私人
   components: 組成
-  serviceConfig: 服務定義由 services.yaml 管理。
+  serviceConfig: 服務定義由 services.yaml 管理
   more: 載入更多
   newIncident: 建立事件
   editIncident: 編輯事件
@@ -101,15 +101,15 @@ ui:
   publish: 發布
   addUpdate: 新增更新
   confirmTitle: 確認公開變更
-  confirmDescription: 此內容將立即出現在公開狀態頁，請先確認標題、受影響服務與雙語內容。
+  confirmDescription: 此內容將立即出現在公開狀態頁，請先確認標題、受影響服務與雙語內容
   confirm: 確認
   cancel: 取消
   discardTitle: 捨棄未儲存的變更？
-  discardDescription: 離開後將失去尚未儲存的內容。
+  discardDescription: 離開後將失去尚未儲存的內容
   discard: 捨棄並離開
   saved: 內容已儲存。
-  saveError: 儲存失敗，內容已保留。資料可能已被修改，請重新載入後再試。
-  validation: 請填寫至少一種語言、選擇受影響服務，並確認維護時間先後順序。
+  saveError: 儲存失敗，內容已保留。資料可能已被修改，請重新載入後再試
+  validation: 請填寫至少一種語言、選擇受影響服務，並確認維護時間先後順序
   dismiss: 關閉
   timeline: 更新紀錄
   operational: 正常運作

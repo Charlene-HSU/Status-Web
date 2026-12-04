@@ -148,7 +148,7 @@ Same scheme as Personal Web: `en` and `zh-TW`, every `zh*` locale maps to `zh-TW
 
 1. **Overall banner** in a terminal window (`Terminal` from `@status-web/ui`): title bar `~/status`, a prompt line `$ systemctl status --all` (from content), then the status sentence in the status color with its icon and a blinking cursor. Below it, "last updated" and the stale notice if any.
 2. **Active incidents and maintenance**: one card per item, newest first, showing impact, title, current state, start time, latest update (rendered Markdown, `inline` is not enough here; use the full renderer with the incident rules below), and a link to the detail view. Hidden when there are none.
-3. **Services**: one block per group (group name as `<h2>`). Each service row: name, optional description in a `Tooltip` on an info icon, current status (icon + label), uptime percentage, and the uptime bar. Rows of a group stack into one shape with the corner rule (outer `xl`, inner `sm`).
+3. **Services**: one block per group (group name as `<h2>`). Each service row: name, optional description in a `Tooltip` on an info icon, current status (icon + label), uptime percentage, and the uptime bar. The name of the `website` service links to `meta.mainSiteUrl` from `site.yaml`. Rows of a group stack into one shape with the corner rule (outer `xl`, inner `sm`).
 4. **Footer**: link to the main site, link to the incident history, license line, and nothing that reveals infrastructure.
 
 ### Uptime bar

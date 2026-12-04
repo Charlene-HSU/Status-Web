@@ -60,7 +60,15 @@ export function Overview() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-lead">{t(service.name, lang)}</h3>
+                    <h3 className="text-lead">
+                      {service.id === "website" ? (
+                        <a href={site.meta.mainSiteUrl} className="underline underline-offset-4">
+                          {t(service.name, lang)}
+                        </a>
+                      ) : (
+                        t(service.name, lang)
+                      )}
+                    </h3>
                     {service.description && (
                       <Hint content={t(service.description, lang)}>
                         <span tabIndex={0} className="text-gray">
