@@ -24,7 +24,8 @@ k3s cluster
   collector (1 replica)
     ├─ informers on Nodes, Pods, Deployments, Events   ← read-only ClusterRole
     ├─ metrics-server readings
-    ├─ HTTP/TCP health checks from services.yaml
+    ├─ service discovery from status.wowkfccc.link/ workload annotations
+    ├─ HTTP/TCP health checks from services.yaml and discovered services
     └─ writes current state and history to the database
   internal-api  ── live details + SSE ──> web/apps/internal  (behind login)
   public-api    ── aggregated status  ──> web/apps/public    (public)
@@ -32,7 +33,8 @@ k3s cluster
 
 - One Go binary, three roles selected by a flag. **Only `collector` has Kubernetes permissions.** `public-api` and `internal-api` run with a ServiceAccount that has no RBAC bindings.
 - `public-api` returns only what its API contract defines (see `web/apps/public/AGENTS.md`): logical service names, statuses, uptime and incidents. Never namespaces, pod or node names, IPs, image tags or raw check errors.
-- Logical services are defined in a `services.yaml` (ConfigMap in production) that maps a public name to Kubernetes workloads and health checks.
+- Logical services are defined in a `services.yaml` (ConfigMap in production) that maps a public name to Kubernetes workloads, health checks and an optional `https://` website `url`. Groups exist only there.
+- A Deployment, StatefulSet or DaemonSet can also register itself with the label `status.wowkfccc.link/enabled: "true"` and `status.wowkfccc.link/` annotations (see `deploy/README.md`). The collector reads only that prefix, merges the result into `services.yaml` (which wins on any id clash), and stores the discovered services in the database so the APIs, which have no Kubernetes access, serve them. Discovered services are validated again whenever they are read.
 - Database: SQLite for the first milestones; **TBD** whether to move to Postgres.
 - Login for the internal dashboard: **Cloudflare Access** in front of the internal host, and `internal-api` verifies the Access JWT on every request (see `web/apps/internal/AGENTS.md`).
 

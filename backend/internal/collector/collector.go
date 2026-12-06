@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -29,10 +30,18 @@ import (
 )
 
 type Collector struct {
-	Config config.Config
-	DB     *store.Store
-	mu     sync.Mutex
-	checks map[string]model.Check
+	// Config is services.yaml; discovered services are merged into it on every collection.
+	Config     config.Config
+	DB         *store.Store
+	mu         sync.Mutex
+	checks     map[string]model.Check
+	running    map[string]runningCheck
+	skipped    string
+	lastReport string
+}
+type runningCheck struct {
+	config config.Check
+	cancel context.CancelFunc
 }
 
 func (c *Collector) Run(ctx context.Context, kubeconfig string) error {
@@ -68,16 +77,7 @@ func (c *Collector) Run(ctx context.Context, kubeconfig string) error {
 		return fmt.Errorf("Kubernetes caches did not sync")
 	}
 	c.checks = map[string]model.Check{}
-	for _, s := range c.Config.Services {
-		for _, ch := range s.Checks {
-			c.checks[ch.ID] = model.Check{ID: ch.ID, Name: ch.Name, Target: ch.Target, IntervalSeconds: ch.IntervalSeconds, Status: model.Unknown, History: []model.CheckPoint{}, Days: []model.Day{}}
-		}
-	}
-	for _, s := range c.Config.Services {
-		for _, ch := range s.Checks {
-			go c.runCheck(ctx, ch)
-		}
-	}
+	c.running = map[string]runningCheck{}
 	tick := time.NewTicker(15 * time.Second)
 	defer tick.Stop()
 	collect := func() error {
@@ -91,6 +91,30 @@ func (c *Collector) Run(ctx context.Context, kubeconfig string) error {
 		snap.GeneratedAt = time.Now().UTC()
 		snap.Heartbeat = snap.GeneratedAt
 		snap.K3sVersion = version.GitVersion
+		discovered := []config.Service{}
+		discover := func(kind string, objects []interface{}) {
+			for _, obj := range objects {
+				meta, ok := obj.(metav1.Object)
+				if !ok {
+					continue
+				}
+				s, enabled, e := config.Discover(kind, meta.GetNamespace(), meta.GetName(), meta.GetLabels(), meta.GetAnnotations())
+				if e != nil {
+					c.report(e)
+				} else if enabled {
+					discovered = append(discovered, s)
+				}
+			}
+		}
+		discover("Deployment", deployments.GetStore().List())
+		discover("StatefulSet", statefulsets.GetStore().List())
+		discover("DaemonSet", daemonsets.GetStore().List())
+		services, skipped := c.Config.Merge(discovered)
+		for _, e := range skipped {
+			c.report(e)
+		}
+		c.flushReports()
+		c.syncChecks(ctx, services)
 		allPods := []*corev1.Pod{}
 		for _, obj := range pods.GetStore().List() {
 			allPods = append(allPods, obj.(*corev1.Pod))
@@ -176,7 +200,7 @@ func (c *Collector) Run(ctx context.Context, kubeconfig string) error {
 					w.Events = append(w.Events, e)
 				}
 			}
-			for _, s := range c.Config.Services {
+			for _, s := range services.Services {
 				for _, component := range s.Workloads {
 					if component.Kind == kind && component.Namespace == namespace && component.Name == name {
 						w.ServiceIDs = append(w.ServiceIDs, s.ID)
@@ -242,13 +266,23 @@ func (c *Collector) Run(ctx context.Context, kubeconfig string) error {
 		})
 		sort.Slice(snap.Checks, func(i, j int) bool { return snap.Checks[i].ID < snap.Checks[j].ID })
 		samples := []store.Sample{}
-		for _, s := range c.Config.Services {
+		for _, s := range services.Services {
 			samples = append(samples, store.Sample{Component: "service:" + s.ID, At: snap.GeneratedAt, Span: 15, Status: status.ServiceStatus(s, snap)})
 		}
 		for _, ch := range snap.Checks {
 			if ch.CheckedAt != nil {
 				samples = append(samples, store.Sample{Component: "check:" + ch.ID, At: *ch.CheckedAt, Span: ch.IntervalSeconds, Status: ch.Status})
 			}
+		}
+		accepted := []config.Service{}
+		for _, s := range services.Services {
+			if s.Discovered {
+				accepted = append(accepted, s)
+			}
+		}
+		// Save the services before the samples that refer to them.
+		if err := c.DB.SaveDiscovered(ctx, accepted); err != nil {
+			return err
 		}
 		return c.DB.SaveSnapshot(ctx, snap, samples)
 	}
@@ -264,6 +298,52 @@ func (c *Collector) Run(ctx context.Context, kubeconfig string) error {
 				fmt.Printf("collection delayed: %v\n", err)
 			}
 		}
+	}
+}
+
+// report collects a discovery problem; flushReports logs them only when the set
+// changes, so a bad annotation is logged once rather than every 15 seconds.
+func (c *Collector) report(err error) {
+	c.skipped += err.Error() + "\n"
+}
+func (c *Collector) flushReports() {
+	current := c.skipped
+	c.skipped = ""
+	if current == c.lastReport {
+		return
+	}
+	c.lastReport = current
+	if current != "" {
+		fmt.Print("service discovery: " + strings.ReplaceAll(strings.TrimSuffix(current, "\n"), "\n", "\nservice discovery: ") + "\n")
+	}
+}
+
+// syncChecks starts the checks of services that appeared, and stops those of
+// services that disappeared or whose check definition changed.
+func (c *Collector) syncChecks(ctx context.Context, services config.Config) {
+	want := map[string]config.Check{}
+	for _, s := range services.Services {
+		for _, ch := range s.Checks {
+			want[ch.ID] = ch
+		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for id, r := range c.running {
+		if ch, ok := want[id]; !ok || !reflect.DeepEqual(ch, r.config) {
+			r.cancel()
+			delete(c.running, id)
+			delete(c.checks, id)
+		}
+	}
+	for id, ch := range want {
+		if _, ok := c.running[id]; ok {
+			continue
+		}
+		child, cancel := context.WithCancel(ctx)
+		c.running[id] = runningCheck{config: ch, cancel: cancel}
+		c.checks[id] = model.Check{ID: ch.ID, Name: ch.Name, Target: ch.Target, IntervalSeconds: ch.IntervalSeconds, Status: model.Unknown, History: []model.CheckPoint{}, Days: []model.Day{}}
+		go c.runCheck(child, ch)
 	}
 }
 func projectPod(p *corev1.Pod) model.Pod {
@@ -286,6 +366,11 @@ func (c *Collector) runCheck(ctx context.Context, ch config.Check) {
 		at := time.Now().UTC()
 		latency, err := Probe(ctx, ch)
 		c.mu.Lock()
+		if ctx.Err() != nil {
+			// The check was stopped while probing; do not resurrect it.
+			c.mu.Unlock()
+			return
+		}
 		previous := c.checks[ch.ID]
 		previous.CheckedAt = &at
 		previous.LatencyMS = latency

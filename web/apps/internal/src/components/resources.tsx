@@ -496,14 +496,31 @@ export function Services() {
         retry={() => void query.refetch()}
       />
       {query.data && (
-        <DataTable headers={[text("name"), text("state"), text("visibility"), text("components")]}>
+        <DataTable
+          headers={[
+            text("name"),
+            text("state"),
+            text("visibility"),
+            text("source"),
+            text("components"),
+          ]}
+        >
           {query.data.items.map((s) => (
             <tr key={s.id}>
-              <td>{localized(s.name)}</td>
+              <td>
+                {s.url ? (
+                  <a href={s.url} className="underline underline-offset-4">
+                    {localized(s.name)}
+                  </a>
+                ) : (
+                  localized(s.name)
+                )}
+              </td>
               <td>
                 <StatusBadge status={s.status} label={text(s.status)} />
               </td>
               <td>{text(s.public ? "public" : "private")}</td>
+              <td>{text(s.discovered ? "discovered" : "configured")}</td>
               <td className="font-mono">{s.components.join(", ")}</td>
             </tr>
           ))}

@@ -78,6 +78,7 @@ export function makeSummary(scenario = "default", now = new Date()): Summary {
             id: "website",
             name: { en: "Website", "zh-TW": "網站" },
             description: { en: "The public website.", "zh-TW": "公開網站。" },
+            url: "https://wowkfccc.link",
             status,
             uptime90d: scenario === "unknown" ? null : 0.99996,
             days: makeDays(now),

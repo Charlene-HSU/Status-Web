@@ -130,6 +130,8 @@ export function fixtures(scenario = "default", now = new Date()) {
           id: service.id,
           name: service.name,
           public: true,
+          discovered: service.id === "automation",
+          ...(service.url ? { url: service.url } : {}),
           status: service.status,
           components: service.id === "website" ? ["Deployment/demo/website", "website-http"] : [],
         })),

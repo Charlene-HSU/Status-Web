@@ -61,8 +61,8 @@ export function Overview() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <h3 className="text-lead">
-                      {service.id === "website" ? (
-                        <a href={site.meta.mainSiteUrl} className="underline underline-offset-4">
+                      {service.url ? (
+                        <a href={service.url} className="underline underline-offset-4">
                           {t(service.name, lang)}
                         </a>
                       ) : (

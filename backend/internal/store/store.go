@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/Charlene-HSU/Status-Web/backend/internal/config"
 	"github.com/Charlene-HSU/Status-Web/backend/internal/model"
 	_ "modernc.org/sqlite"
 )
@@ -40,7 +41,8 @@ func Open(path string) (*Store, error) {
  CREATE TABLE IF NOT EXISTS samples (component TEXT NOT NULL, at INTEGER NOT NULL, span INTEGER NOT NULL, status TEXT NOT NULL, PRIMARY KEY(component,at));
  CREATE INDEX IF NOT EXISTS sample_time ON samples(at);
  CREATE TABLE IF NOT EXISTS incidents (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, revision INTEGER NOT NULL, body TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS check_history (id TEXT NOT NULL, at INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(id,at));`)
+ CREATE TABLE IF NOT EXISTS check_history (id TEXT NOT NULL, at INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(id,at));
+ CREATE TABLE IF NOT EXISTS discovered (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL);`)
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -65,6 +67,36 @@ func (s *Store) Snapshot(ctx context.Context) (model.Snapshot, error) {
 	}
 	err = json.Unmarshal(raw, &snap)
 	return snap, err
+}
+
+// SaveDiscovered replaces the services the collector discovered from workload
+// annotations, so the API roles (which have no Kubernetes access) can serve them.
+func (s *Store) SaveDiscovered(ctx context.Context, services []config.Service) error {
+	if services == nil {
+		services = []config.Service{}
+	}
+	raw, err := json.Marshal(services)
+	if err != nil {
+		return err
+	}
+	_, err = s.DB.ExecContext(ctx, "INSERT INTO discovered(id,body) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body", raw)
+	return err
+}
+
+// Discovered returns the services last saved by SaveDiscovered. They are
+// unvalidated; callers pass them through config.Config.Merge.
+func (s *Store) Discovered(ctx context.Context) ([]config.Service, error) {
+	services := []config.Service{}
+	var raw []byte
+	err := s.DB.QueryRowContext(ctx, "SELECT body FROM discovered WHERE id=1").Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return services, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	err = json.Unmarshal(raw, &services)
+	return services, err
 }
 
 type Sample struct {

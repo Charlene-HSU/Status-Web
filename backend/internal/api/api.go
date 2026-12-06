@@ -41,10 +41,20 @@ func fail(w http.ResponseWriter, code int, reason string) {
 	}
 	jsonResponse(w, code, map[string]string{"error": reason})
 }
+
+// config returns services.yaml merged with the discovered services.
+func (a *API) config(ctx context.Context) (config.Config, error) {
+	return status.Effective(ctx, a.DB, a.Config)
+}
 func (a *API) Public() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/summary", func(w http.ResponseWriter, r *http.Request) {
-		summary, err := status.Summary(r.Context(), a.DB, a.Config, time.Now())
+		c, err := a.config(r.Context())
+		if err != nil {
+			fail(w, 503, "unavailable")
+			return
+		}
+		summary, err := status.Summary(r.Context(), a.DB, c, time.Now())
 		if err != nil {
 			fail(w, 503, "unavailable")
 			return
@@ -103,7 +113,12 @@ func (a *API) Public() http.Handler {
 			fail(w, 503, "unavailable")
 			return
 		}
-		p, ok := status.PublicIncident(i, a.Config)
+		c, err := a.config(r.Context())
+		if err != nil {
+			fail(w, 503, "unavailable")
+			return
+		}
+		p, ok := status.PublicIncident(i, c)
 		if !ok {
 			fail(w, 404, "not_found")
 			return
@@ -130,9 +145,13 @@ func (a *API) publicIncidents(ctx context.Context) ([]model.Incident, error) {
 	if err != nil {
 		return nil, err
 	}
+	c, err := a.config(ctx)
+	if err != nil {
+		return nil, err
+	}
 	items := []model.Incident{}
 	for _, i := range internal {
-		if p, ok := status.PublicIncident(i, a.Config); ok {
+		if p, ok := status.PublicIncident(i, c); ok {
 			items = append(items, p)
 		}
 	}
@@ -340,7 +359,12 @@ func (a *API) events(w http.ResponseWriter, r *http.Request) {
 	jsonResponse(w, 200, map[string]interface{}{"items": items[start:end], "next": next})
 }
 func (a *API) services(w http.ResponseWriter, r *http.Request) {
-	summary, err := status.Summary(r.Context(), a.DB, a.Config, time.Now())
+	c, err := a.config(r.Context())
+	if err != nil {
+		fail(w, 503, "unavailable")
+		return
+	}
+	summary, err := status.Summary(r.Context(), a.DB, c, time.Now())
 	if err != nil {
 		fail(w, 503, "unavailable")
 		return
@@ -351,7 +375,7 @@ func (a *API) services(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	items := []interface{}{}
-	for _, s := range a.Config.Services {
+	for _, s := range c.Services {
 		components := []string{}
 		for _, w := range s.Workloads {
 			components = append(components, w.Kind+"/"+w.Namespace+"/"+w.Name)
@@ -359,7 +383,11 @@ func (a *API) services(w http.ResponseWriter, r *http.Request) {
 		for _, c := range s.Checks {
 			components = append(components, c.ID)
 		}
-		items = append(items, map[string]interface{}{"id": s.ID, "name": s.Name, "public": s.Public, "status": status.ServiceStatus(s, snap), "components": components})
+		item := map[string]interface{}{"id": s.ID, "name": s.Name, "public": s.Public, "discovered": s.Discovered, "status": status.ServiceStatus(s, snap), "components": components}
+		if s.URL != "" {
+			item["url"] = s.URL
+		}
+		items = append(items, item)
 	}
 	jsonResponse(w, 200, map[string]interface{}{"summary": summary, "items": items})
 }
@@ -406,8 +434,13 @@ func (a *API) writeIncident(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "invalid_impact")
 		return
 	}
+	c, err := a.config(r.Context())
+	if err != nil {
+		fail(w, 503, "unavailable")
+		return
+	}
 	for _, id := range input.Affected {
-		if !a.Config.HasService(id) {
+		if !c.HasService(id) {
 			fail(w, 400, "invalid_service")
 			return
 		}
