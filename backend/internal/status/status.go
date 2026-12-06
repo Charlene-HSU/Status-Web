@@ -34,6 +34,17 @@ func ServiceStatus(service config.Service, snapshot model.Snapshot) model.Status
 	}
 	return model.Worst(statuses...)
 }
+
+// Effective is services.yaml plus the services the collector discovered from
+// workload annotations. Discovered services are validated again here.
+func Effective(ctx context.Context, db *store.Store, base config.Config) (config.Config, error) {
+	discovered, err := db.Discovered(ctx)
+	if err != nil {
+		return base, err
+	}
+	c, _ := base.Merge(discovered)
+	return c, nil
+}
 func PublicIncident(i model.InternalIncident, c config.Config) (model.Incident, bool) {
 	if !i.Published {
 		return model.Incident{}, false
@@ -124,7 +135,7 @@ func Summary(ctx context.Context, db *store.Store, c config.Config, now time.Tim
 					}
 				}
 			}
-			group.Services = append(group.Services, model.Service{ID: s.ID, Name: s.Name, Description: s.Description, Status: state, Uptime90d: uptime, Days: days})
+			group.Services = append(group.Services, model.Service{ID: s.ID, Name: s.Name, Description: s.Description, URL: s.URL, Status: state, Uptime90d: uptime, Days: days})
 			statuses = append(statuses, state)
 		}
 		if len(group.Services) > 0 {

@@ -91,7 +91,7 @@ Login is handled by **Cloudflare Access** (Cloudflare Zero Trust). Traffic alrea
 | `GET workloads/<kind>/<namespace>/<name>` | One workload: conditions, pods (phase, restarts, last termination reason, node), recent events, linked services      |
 | `GET events?type=&namespace=&since=`      | Kubernetes events, newest first, cursor paging                                                                       |
 | `GET checks`, `GET checks/<id>`           | Health checks: target, interval, last result, error text, response-time history, 90-day days (same shape as public)  |
-| `GET services`                            | Logical services from `services.yaml`, their components, computed status, and whether each is public                 |
+| `GET services`                            | Logical services from `services.yaml` and discovery, components, status, website URL, public and discovered flags    |
 | `GET incidents`, `GET incidents/<id>`     | Incidents and maintenance, including drafts                                                                          |
 | `POST incidents`, `PATCH incidents/<id>`  | Create or edit an incident or maintenance (title, impact, affected services, schedule, published flag)               |
 | `POST incidents/<id>/updates`             | Add a timeline update (state, bilingual Markdown body)                                                               |
@@ -102,7 +102,7 @@ Rules:
 - Parse every response with zod; a response that fails to parse is a failed request.
 - Fetchers, query options and mutations live in `src/lib/api.ts`. Components never call `fetch`.
 - **The dashboard is read-only toward the cluster.** It never restarts, scales, deletes, cordons, execs, port-forwards or edits anything in Kubernetes, and the backend has no endpoint for it. Pod logs are also out of scope. Ask the owner before proposing any of these.
-- **Secrets are never shown.** The collector's ClusterRole has no access to Secrets or ConfigMaps, and no endpoint returns environment variables, mounted files or annotations that may hold credentials.
+- **Secrets are never shown.** The collector's ClusterRole has no access to Secrets or ConfigMaps, and no endpoint returns environment variables, mounted files or annotations that may hold credentials. The collector reads only `status.wowkfccc.link/` annotations, for service discovery.
 - The only writes are incidents and maintenance, stored in the Status-Web database. Mutating requests send `Content-Type: application/json`; the backend also checks `Origin`. Never use `GET` for a write.
 
 ## Live updates
@@ -142,7 +142,7 @@ This is a single-page app behind a login, so routes may use dynamic segments. Fi
 | Workloads     | `/workloads/`, `/workloads/$kind/$namespace/$name/` | Workload table filtered by namespace, kind and state; workload detail with pods and events                 |
 | Events        | `/events/`                                          | Event table, warnings first by default, filtered by type, namespace and time                               |
 | Health checks | `/checks/`, `/checks/$id/`                          | Check table; check detail with response-time sparkline, recent failures with error text, 90-day uptime bar |
-| Services      | `/services/`                                        | Logical services, their components, and which are public (read-only; `services.yaml` is edited in Git)     |
+| Services      | `/services/`                                        | Logical services, components, visibility and source (read-only; edited in Git: `services.yaml` or labels)  |
 | Incidents     | `/incidents/`, `/incidents/new/`, `/incidents/$id/` | Incidents and maintenance list (drafts included), the editor, and the timeline with new updates            |
 
 - Router: `trailingSlash: "always"`; every `to` ends with `/`. Each route renders one section component.

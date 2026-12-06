@@ -6,6 +6,7 @@ services:
     group: web
     name: { en: Website, zh-TW: 網站 }
     public: true
+    url: https://wowkfccc.link
     workloads:
       - { kind: Deployment, namespace: default, name: example-web }
     checks:

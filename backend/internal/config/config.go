@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/Charlene-HSU/Status-Web/backend/internal/model"
@@ -13,27 +14,32 @@ import (
 )
 
 type Workload struct {
-	Kind      string `yaml:"kind"`
-	Namespace string `yaml:"namespace"`
-	Name      string `yaml:"name"`
+	Kind      string `yaml:"kind" json:"kind"`
+	Namespace string `yaml:"namespace" json:"namespace"`
+	Name      string `yaml:"name" json:"name"`
 }
 type Check struct {
-	ID              string          `yaml:"id"`
-	Name            model.Localized `yaml:"name"`
-	Type            string          `yaml:"type"`
-	Target          string          `yaml:"target"`
-	IntervalSeconds int             `yaml:"intervalSeconds"`
-	TimeoutSeconds  int             `yaml:"timeoutSeconds"`
-	ExpectedStatus  int             `yaml:"expectedStatus"`
+	ID              string          `yaml:"id" json:"id"`
+	Name            model.Localized `yaml:"name" json:"name"`
+	Type            string          `yaml:"type" json:"type"`
+	Target          string          `yaml:"target" json:"target"`
+	IntervalSeconds int             `yaml:"intervalSeconds" json:"intervalSeconds"`
+	TimeoutSeconds  int             `yaml:"timeoutSeconds" json:"timeoutSeconds"`
+	ExpectedStatus  int             `yaml:"expectedStatus" json:"expectedStatus"`
 }
 type Service struct {
-	ID          string          `yaml:"id"`
-	Group       string          `yaml:"group"`
-	Name        model.Localized `yaml:"name"`
-	Description model.Localized `yaml:"description"`
-	Public      bool            `yaml:"public"`
-	Workloads   []Workload      `yaml:"workloads"`
-	Checks      []Check         `yaml:"checks"`
+	ID          string          `yaml:"id" json:"id"`
+	Group       string          `yaml:"group" json:"group"`
+	Name        model.Localized `yaml:"name" json:"name"`
+	Description model.Localized `yaml:"description" json:"description,omitempty"`
+	Public      bool            `yaml:"public" json:"public"`
+	// URL is the service's public website, shown as a link on the status page.
+	URL       string     `yaml:"url" json:"url,omitempty"`
+	Workloads []Workload `yaml:"workloads" json:"workloads"`
+	Checks    []Check    `yaml:"checks" json:"checks"`
+	// Discovered marks a service registered by workload annotations rather than
+	// services.yaml. It is never read from YAML.
+	Discovered bool `yaml:"-" json:"discovered"`
 }
 type Group struct {
 	ID   string          `yaml:"id"`
@@ -59,62 +65,121 @@ func Load(path string) (Config, error) {
 		return c, err
 	}
 	groups := map[string]bool{}
-	ids := map[string]bool{}
-	checks := map[string]bool{}
 	for _, g := range c.Groups {
 		if !ID.MatchString(g.ID) || groups[g.ID] || !g.Name.Nonempty() {
 			return c, fmt.Errorf("invalid or duplicate group")
 		}
 		groups[g.ID] = true
 	}
+	ids := map[string]bool{}
+	checks := map[string]bool{}
 	for i := range c.Services {
-		s := &c.Services[i]
-		if !ID.MatchString(s.ID) || ids[s.ID] || !groups[s.Group] || !s.Name.Nonempty() {
-			return c, fmt.Errorf("invalid service %q", s.ID)
-		}
-		ids[s.ID] = true
-		if len(s.Workloads)+len(s.Checks) == 0 {
-			return c, fmt.Errorf("service %q needs components", s.ID)
-		}
-		for _, w := range s.Workloads {
-			if w.Namespace == "" || w.Name == "" || (w.Kind != "Deployment" && w.Kind != "StatefulSet" && w.Kind != "DaemonSet") {
-				return c, fmt.Errorf("invalid workload")
-			}
-		}
-		for j := range s.Checks {
-			ch := &s.Checks[j]
-			if !ID.MatchString(ch.ID) || checks[ch.ID] || !ch.Name.Nonempty() {
-				return c, fmt.Errorf("invalid check")
-			}
-			checks[ch.ID] = true
-			if ch.IntervalSeconds == 0 {
-				ch.IntervalSeconds = 30
-			}
-			if ch.TimeoutSeconds == 0 {
-				ch.TimeoutSeconds = 5
-			}
-			if ch.ExpectedStatus == 0 {
-				ch.ExpectedStatus = 200
-			}
-			if ch.IntervalSeconds < 5 || ch.TimeoutSeconds < 1 || ch.TimeoutSeconds > 30 || ch.TimeoutSeconds > ch.IntervalSeconds {
-				return c, fmt.Errorf("invalid check interval or timeout")
-			}
-			switch ch.Type {
-			case "http":
-				u, e := url.Parse(ch.Target)
-				if e != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil {
-					return c, fmt.Errorf("invalid HTTP target")
-				}
-			case "tcp":
-				if _, _, e := net.SplitHostPort(ch.Target); e != nil {
-					return c, e
-				}
-			default:
-				return c, fmt.Errorf("invalid check type")
-			}
+		if err = c.validateService(&c.Services[i], ids, checks); err != nil {
+			return c, err
 		}
 	}
 	return c, nil
+}
+
+// validateService checks one service against the groups of c and the service and
+// check ids already taken, fills check defaults, and records the new ids.
+func (c Config) validateService(s *Service, ids, checks map[string]bool) error {
+	if !ID.MatchString(s.ID) || ids[s.ID] || !c.hasGroup(s.Group) || !s.Name.Nonempty() {
+		return fmt.Errorf("invalid service %q", s.ID)
+	}
+	if len(s.Workloads)+len(s.Checks) == 0 {
+		return fmt.Errorf("service %q needs components", s.ID)
+	}
+	if s.URL != "" && !PublicURL(s.URL) {
+		return fmt.Errorf("service %q: url must be an https:// address", s.ID)
+	}
+	for _, w := range s.Workloads {
+		if w.Namespace == "" || w.Name == "" || (w.Kind != "Deployment" && w.Kind != "StatefulSet" && w.Kind != "DaemonSet") {
+			return fmt.Errorf("invalid workload")
+		}
+	}
+	seen := map[string]bool{}
+	for j := range s.Checks {
+		ch := &s.Checks[j]
+		if !ID.MatchString(ch.ID) || checks[ch.ID] || seen[ch.ID] || !ch.Name.Nonempty() {
+			return fmt.Errorf("invalid check")
+		}
+		seen[ch.ID] = true
+		if ch.IntervalSeconds == 0 {
+			ch.IntervalSeconds = 30
+		}
+		if ch.TimeoutSeconds == 0 {
+			ch.TimeoutSeconds = 5
+		}
+		if ch.ExpectedStatus == 0 {
+			ch.ExpectedStatus = 200
+		}
+		if ch.IntervalSeconds < 5 || ch.TimeoutSeconds < 1 || ch.TimeoutSeconds > 30 || ch.TimeoutSeconds > ch.IntervalSeconds {
+			return fmt.Errorf("invalid check interval or timeout")
+		}
+		switch ch.Type {
+		case "http":
+			u, e := url.Parse(ch.Target)
+			if e != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil {
+				return fmt.Errorf("invalid HTTP target")
+			}
+		case "tcp":
+			if _, _, e := net.SplitHostPort(ch.Target); e != nil {
+				return e
+			}
+		default:
+			return fmt.Errorf("invalid check type")
+		}
+	}
+	ids[s.ID] = true
+	for id := range seen {
+		checks[id] = true
+	}
+	return nil
+}
+func (c Config) hasGroup(id string) bool {
+	for _, g := range c.Groups {
+		if g.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// PublicURL reports whether v is safe to publish as a link: an absolute https://
+// address with a host and no credentials.
+func PublicURL(v string) bool {
+	u, err := url.Parse(v)
+	return err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil && len(v) <= 2048
+}
+
+// Merge returns c with the discovered services appended. services.yaml always
+// wins: a discovered service whose id or check ids are already taken, or that
+// fails validation, is skipped and reported in the returned errors.
+func (c Config) Merge(discovered []Service) (Config, []error) {
+	out := Config{Groups: c.Groups, Services: append([]Service{}, c.Services...)}
+	ids := map[string]bool{}
+	checks := map[string]bool{}
+	for _, s := range c.Services {
+		ids[s.ID] = true
+		for _, ch := range s.Checks {
+			checks[ch.ID] = true
+		}
+	}
+	sorted := append([]Service{}, discovered...)
+	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].ID < sorted[j].ID })
+	var errs []error
+	for _, s := range sorted {
+		s.Workloads = append([]Workload{}, s.Workloads...)
+		s.Checks = append([]Check{}, s.Checks...)
+		s.Discovered = true
+		if err := out.validateService(&s, ids, checks); err != nil {
+			errs = append(errs, fmt.Errorf("discovered service %q skipped: %w", s.ID, err))
+			continue
+		}
+		out.Services = append(out.Services, s)
+	}
+	return out, errs
 }
 func (c Config) HasService(id string) bool {
 	for _, s := range c.Services {

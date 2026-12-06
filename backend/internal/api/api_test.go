@@ -103,3 +103,67 @@ func TestIncidentPublication(t *testing.T) {
 		t.Fatalf("unexpected history %s", data)
 	}
 }
+
+func TestDiscoveredServicesReachThePublicSummary(t *testing.T) {
+	cfg, err := config.Load("../../../deploy/dev/services.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.DB.Close()
+	ctx := context.Background()
+	discover := func(name string, a map[string]string) config.Service {
+		annotations := map[string]string{config.Prefix + "name": name, config.Prefix + "group": "web"}
+		for k, v := range a {
+			annotations[config.Prefix+k] = v
+		}
+		s, _, e := config.Discover("Deployment", "private-ns", strings.ToLower(name), map[string]string{config.EnabledLabel: "true"}, annotations)
+		if e != nil {
+			t.Fatal(e)
+		}
+		return s
+	}
+	if err = db.SaveDiscovered(ctx, []config.Service{
+		discover("Blog", map[string]string{"url": "https://blog.example.com", "check": "http://blog.private-ns.svc.cluster.local"}),
+		discover("Hidden", map[string]string{"public": "false"}),
+		// A stored row that bypassed validation is still dropped on read.
+		{ID: "evil", Group: "web", Name: model.Localized(`"Evil"`), Public: true, URL: "javascript:alert(1)", Workloads: []config.Workload{{Kind: "Deployment", Namespace: "x", Name: "y"}}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	snap := model.EmptySnapshot()
+	snap.GeneratedAt, snap.Heartbeat = now, now
+	if err = db.SaveSnapshot(ctx, snap, nil); err != nil {
+		t.Fatal(err)
+	}
+	app := API{DB: db, Config: cfg, Origin: "http://127.0.0.1:5174"}
+	r := httptest.NewRecorder()
+	app.Public().ServeHTTP(r, httptest.NewRequest("GET", "/api/v1/summary", nil))
+	body := r.Body.String()
+	if r.Code != 200 || !strings.Contains(body, `"id":"blog"`) || !strings.Contains(body, `"url":"https://blog.example.com"`) {
+		t.Fatalf("discovered service missing: %s", body)
+	}
+	for _, leak := range []string{"hidden", "evil", "javascript", "private-ns", "blog-check", "svc.cluster.local"} {
+		if strings.Contains(body, leak) {
+			t.Errorf("public summary contains %q: %s", leak, body)
+		}
+	}
+	// Incidents may name discovered services.
+	req := httptest.NewRequest("POST", "/api/v1/incidents", strings.NewReader(`{"title":"Slow","impact":"minor","affectedServiceIds":["blog"],"published":false}`))
+	req.Header.Set("Origin", app.Origin)
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	app.Internal(&auth.Verifier{Dev: true}).ServeHTTP(w, req)
+	if w.Code != 201 {
+		t.Fatalf("incident on a discovered service: %d %s", w.Code, w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	app.Internal(&auth.Verifier{Dev: true}).ServeHTTP(w, httptest.NewRequest("GET", "/api/v1/services", nil))
+	if !strings.Contains(w.Body.String(), `"discovered":true`) || !strings.Contains(w.Body.String(), `"id":"hidden"`) {
+		t.Fatalf("internal services: %s", w.Body.String())
+	}
+}

@@ -80,7 +80,10 @@ ui:
   public: 公開
   private: 私人
   components: 組成
-  serviceConfig: 服務定義由 services.yaml 管理
+  serviceConfig: 服務定義來自 services.yaml，或是加上 status.wowkfccc.link/ 標籤的工作負載
+  source: 來源
+  configured: services.yaml
+  discovered: 自動發現
   more: 載入更多
   newIncident: 建立事件
   editIncident: 編輯事件

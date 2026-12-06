@@ -2,6 +2,7 @@ package collector
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -150,5 +151,59 @@ func TestProjectPodReportsRestartsAndTheReason(t *testing.T) {
 	}}
 	if reason := projectPod(pod).Reason; reason != "OOMKilled" {
 		t.Fatalf("last termination reason: %q", reason)
+	}
+}
+
+func TestSyncChecksFollowsDiscoveredServices(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer server.Close()
+	c := &Collector{checks: map[string]model.Check{}, running: map[string]runningCheck{}}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	service := func(checks ...config.Check) config.Config {
+		return config.Config{Services: []config.Service{{ID: "blog", Checks: checks}}}
+	}
+	ids := func() string {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		out := []string{}
+		for id := range c.checks {
+			if _, ok := c.running[id]; !ok {
+				t.Fatalf("check %s has no runner", id)
+			}
+			out = append(out, id)
+		}
+		return strings.Join(out, ",")
+	}
+	first := httpCheck(server.URL)
+	c.syncChecks(ctx, service(first))
+	if ids() != "web" {
+		t.Fatalf("after add: %q", ids())
+	}
+	oldCancel := c.running["web"].cancel
+	c.syncChecks(ctx, service(first))
+	c.mu.Lock()
+	same := fmt.Sprintf("%p", c.running["web"].cancel) == fmt.Sprintf("%p", oldCancel)
+	c.mu.Unlock()
+	if !same {
+		t.Fatal("an unchanged check must keep running, not restart")
+	}
+	changed := first
+	changed.Target = server.URL + "/other"
+	c.syncChecks(ctx, service(changed))
+	c.mu.Lock()
+	target := c.running["web"].config.Target
+	c.mu.Unlock()
+	if target != changed.Target {
+		t.Fatalf("a changed check must restart with the new target, got %s", target)
+	}
+	c.syncChecks(ctx, service())
+	if ids() != "" {
+		t.Fatalf("after removal: %q", ids())
+	}
+	// A stopped runner must not write its result back.
+	time.Sleep(200 * time.Millisecond)
+	if ids() != "" {
+		t.Fatal("a removed check came back")
 	}
 }

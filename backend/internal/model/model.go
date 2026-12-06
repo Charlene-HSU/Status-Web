@@ -121,6 +121,7 @@ type Service struct {
 	ID          string    `json:"id"`
 	Name        Localized `json:"name"`
 	Description Localized `json:"description,omitempty"`
+	URL         string    `json:"url,omitempty"`
 	Status      Status    `json:"status"`
 	Uptime90d   *float64  `json:"uptime90d"`
 	Days        []Day     `json:"days"`

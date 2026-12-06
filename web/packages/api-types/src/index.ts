@@ -14,6 +14,15 @@ export const statusSchema = z.enum([
 ]);
 export const timestampSchema = z.string().datetime({ offset: true });
 export const idSchema = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/);
+// A link to the service's own website. Only https:// addresses are links.
+export const serviceUrlSchema = z.string().refine((value) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}, "Service URLs must be https:// addresses");
 export const daySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   uptime: z.number().min(0).max(1).nullable(),
@@ -31,6 +40,7 @@ export const serviceSchema = z.object({
   id: idSchema,
   name: localizedSchema,
   description: localizedSchema.optional(),
+  url: serviceUrlSchema.optional(),
   status: statusSchema,
   uptime90d: z.number().min(0).max(1).nullable(),
   days: daysSchema,
